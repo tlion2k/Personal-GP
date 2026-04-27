@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../core/database/app_database.dart';
+import '../../core/demo/demo_data_service.dart';
 import '../../core/security/auth_service.dart';
 import '../../features/cards/data/cards_repository.dart';
+import '../../features/payments/data/payments_repository.dart';
 import '../../features/purchases/data/purchases_repository.dart';
 
 // Theme
@@ -34,37 +36,11 @@ final themeModeProvider = StateNotifierProvider<ThemeModeNotifier, ThemeMode>(
   (ref) => ThemeModeNotifier(),
 );
 
-// Default card
-class DefaultCardNotifier extends StateNotifier<int?> {
-  DefaultCardNotifier() : super(null) {
-    _load();
-  }
-
-  static const _key = 'default_card_id';
-  final _storage = const FlutterSecureStorage();
-
-  Future<void> _load() async {
-    final val = await _storage.read(key: _key);
-    if (val != null) state = int.tryParse(val);
-  }
-
-  Future<void> setDefault(int cardId) async {
-    state = cardId;
-    await _storage.write(key: _key, value: cardId.toString());
-  }
-}
-
-final defaultCardIdProvider =
-    StateNotifierProvider<DefaultCardNotifier, int?>(
-  (ref) => DefaultCardNotifier(),
-);
-
+// Default card — derived from DB (isDefault flag, sorted first by DAO)
 final defaultCardProvider = Provider<CardData?>((ref) {
   final cards = ref.watch(cardsStreamProvider).valueOrNull ?? [];
   if (cards.isEmpty) return null;
-  final defaultId = ref.watch(defaultCardIdProvider);
-  if (defaultId == null) return cards.first;
-  return cards.firstWhere((c) => c.id == defaultId, orElse: () => cards.first);
+  return cards.firstWhere((c) => c.isDefault, orElse: () => cards.first);
 });
 
 // Auth
@@ -110,7 +86,7 @@ final monthlyTotalsProvider = FutureProvider<Map<String, double>>((ref) async {
 
 // Breakdown of purchases contributing to a specific month for a card
 final monthBreakdownProvider = FutureProvider.family<
-    List<({String description, double amount})>,
+    List<({String description, double amount, int installmentNumber, int installmentCount})>,
     ({int cardId, String yearMonth})>((ref, params) async {
   final repo = ref.watch(purchasesRepositoryProvider);
   if (repo == null) return [];
@@ -126,4 +102,27 @@ final monthlyTotalsForCardProvider =
   final repo = ref.watch(purchasesRepositoryProvider);
   if (repo == null) return {};
   return repo.getMonthlyTotalsForCard(cardId);
+});
+
+// Payments repository
+final paymentsRepositoryProvider = Provider<PaymentsRepository?>((ref) {
+  final db = ref.watch(dbProvider);
+  if (db == null) return null;
+  return PaymentsRepository(db);
+});
+
+// Payment for a specific card+month
+final monthlyPaymentProvider = FutureProvider.family<
+    MonthlyPaymentData?,
+    ({int cardId, String yearMonth})>((ref, params) async {
+  final repo = ref.watch(paymentsRepositoryProvider);
+  if (repo == null) return null;
+  return repo.getPayment(params.cardId, params.yearMonth);
+});
+
+// Demo data
+final demoDataServiceProvider = Provider<DemoDataService?>((ref) {
+  final db = ref.watch(dbProvider);
+  if (db == null) return null;
+  return DemoDataService(db);
 });

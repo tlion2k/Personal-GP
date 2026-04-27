@@ -93,6 +93,7 @@ class _EditCardScreenState extends ConsumerState<EditCardScreen> {
               label: 'Nombre de la tarjeta',
               hint: 'Visa BCI',
               controller: _nameCtrl,
+              maxLength: 22,
               validator: (v) =>
                   (v == null || v.trim().isEmpty) ? 'Ingresa un nombre' : null,
             ),

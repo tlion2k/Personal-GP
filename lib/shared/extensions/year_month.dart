@@ -19,10 +19,8 @@ class YearMonth {
   YearMonth addMonths(int count) {
     var y = year;
     var m = month + count;
-    while (m > 12) {
-      m -= 12;
-      y++;
-    }
+    while (m > 12) { m -= 12; y++; }
+    while (m < 1)  { m += 12; y--; }
     return YearMonth(y, m);
   }
 
@@ -33,6 +31,16 @@ class YearMonth {
     ];
     return '${months[month - 1]} ${year.toString().substring(2)}';
   }
+
+  String toAbbr() {
+    const months = [
+      'ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN',
+      'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC',
+    ];
+    return months[month - 1];
+  }
+
+  String get shortYear => year.toString().substring(2);
 
   bool isAfterOrEqual(YearMonth other) =>
       year > other.year || (year == other.year && month >= other.month);

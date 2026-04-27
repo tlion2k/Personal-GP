@@ -91,91 +91,79 @@ Sin conversión de tipos de cambio — los montos se guardan tal como se ingresa
 
 ---
 
-# ETAPA 1 — CORE MÓVIL (Android)
+# ETAPA 1 — CORE MÓVIL (Android) ✅ COMPLETA
 
-## Modelo de datos
+## Modelo de datos implementado (esquema v3)
 
-### Tarjeta (Card)
-| Campo | Tipo | Notas |
-|---|---|---|
-| id | auto | |
-| nombre | string | ej. "Visa BCI" |
-| moneda | string | "CLP", "USD", etc. |
-| dia_cierre | int | Día del mes (1–31) |
-| dia_pago | int | Día del mes (1–31) |
-| color_hex | string | Color de la tarjeta en UI |
+| Tabla | Descripción |
+|---|---|
+| `cards` | Tarjetas con nombre, moneda, cupo, días de cierre/pago, color, is_default |
+| `purchases` | Compras en cuotas vinculadas a una tarjeta |
+| `installments` | Cuotas auto-generadas al crear una compra (1 fila por mes) |
 
-### CompraEnCuotas (InstallmentPurchase)
-| Campo | Tipo | Notas |
-|---|---|---|
-| id | auto | |
-| tarjeta_id | referencia | |
-| descripcion | string | ej. "Notebook" |
-| monto_total | double | |
-| cantidad_cuotas | int | Número de cuotas |
-| inicio_año_mes | string | Formato "2026-05" |
-| creado_en | datetime | |
+## Lo que se construyó
 
-### Cuota (Installment) — generada automáticamente
-| Campo | Tipo | Notas |
-|---|---|---|
-| id | auto | |
-| compra_id | referencia | |
-| año_mes | string | "2026-06" |
-| monto | double | total / cantidad |
-| pagada | bool | por defecto false |
-
-## Lógica
-* Generar cuotas automáticamente al crear una compra
-* Calcular deuda mensual por tarjeta
-* Calcular deuda mensual total entre todas las tarjetas
-* Calcular porcentaje de uso de tarjeta (monto usado / límite)
-
-## UI
-* Dashboard de tarjetas con barras de uso
-* Detalle de tarjeta con gráfico mensual (próximos 12 meses)
-* Lista de compras por tarjeta
-
-## CRUD
-* Agregar / Editar / Eliminar tarjeta
-* Agregar / Editar / Eliminar compra
-
-## Seguridad
-* PIN requerido al abrir la app
-* Desbloqueo biométrico (huella dactilar) como alternativa
-* Base de datos Isar cifrada con AES-256 derivado del PIN
+* CRUD completo de tarjetas (agregar / editar / eliminar con cascada)
+* CRUD completo de compras en cuotas
+* Dashboard con tarjeta principal, deuda del mes y proyección 12 meses
+* Scroll de meses con barra de carga visual (ABR, MAY, JUN...)
+* Detalle de mes con desglose por compra y cuota X de Y
+* Detalle de tarjeta con listado de compras activas
+* Tarjeta por defecto en BD (is_default), no en almacenamiento externo
+* Límite de 22 caracteres en nombre de tarjeta con contador
+* Montos sin símbolo de moneda — se muestra código ISO (CLP, USD)
+* Disponible = límite − deuda mostrado en banner y lista de tarjetas
+* Datos de prueba cargables desde Ajustes (4 tarjetas, 9 compras, escenarios variados)
+* Modo claro / oscuro / sistema
+* PIN + biometría (huella dactilar)
+* BD SQLite cifrada con AES-256 derivado del PIN
 
 ## Definición de Terminado
-- [ ] Se puede agregar una tarjeta con nombre, moneda, día de cierre y día de pago
-- [ ] Se puede registrar una compra en cuotas y verla dividida en montos mensuales
-- [ ] El dashboard muestra la deuda total por mes para los próximos 12 meses
-- [ ] Los datos persisten después de cerrar la app
-- [ ] El PIN bloquea el acceso al reabrir
+- [x] Se puede agregar una tarjeta con nombre, moneda, día de cierre y día de pago
+- [x] Se puede registrar una compra en cuotas y verla dividida en montos mensuales
+- [x] El dashboard muestra la deuda proyectada por mes para los próximos 12 meses
+- [x] Los datos persisten después de cerrar la app
+- [x] El PIN bloquea el acceso al reabrir
 
 ---
 
-# ETAPA 2 — SIMULACIÓN (FEATURE CLAVE)
+# ETAPA 2 — SIMULACIÓN + PAGOS 🔄 EN PROGRESO
 
-## Entrada
-* Monto
-* Número de cuotas
-* Tarjeta destino
+## Simulación (implementada)
 
-## Procesamiento
-* Corre en memoria — nada se guarda
-* Calcula cómo quedaría cada mes si esta compra existiera
+**Entrada:**
+* Monto total
+* Número de cuotas (dropdown)
+* Tarjeta destino (selector)
 
-## Salida
-* Comparación mes a mes: estado actual vs con la nueva compra
-* Delta de impacto mensual por mes
-* Gráfico de barras visual mostrando la diferencia
-* Insight en texto simple: "Tu deuda en agosto aumentaría en $X"
+**Procesamiento:**
+* Corre en memoria — nada se guarda ni se modifica en BD
+* Calcula deuda real por mes de la tarjeta seleccionada
+* Suma la cuota mensual simulada a cada mes afectado
+
+**Salida:**
+* Tabla mes a mes: Actual | Con compra | Diferencia
+* Total adicional acumulado durante las cuotas
+* Lista de todas las tarjetas con cupo disponible y check/X si cabe la cuota
+
+## Seguimiento de pagos (implementado)
+
+Nueva tabla `monthly_payments` (esquema v4):
+* El usuario registra cuánto pagó en cada mes por tarjeta
+* Dashboard muestra: Pagado / Pendiente / Al día
+* Pago parcial informa al usuario el saldo restante del mes
+* Un pago por tarjeta/mes (UNIQUE constraint) — se puede editar
+
+## Pendiente en esta etapa
+- [ ] Pagos recurrentes / suscripciones (Netflix, Spotify — sin fecha de término fija)
 
 ## Definición de Terminado
-- [ ] Se puede ingresar monto + cuotas + tarjeta sin guardar nada
-- [ ] Se ve un gráfico paralelo u overlay: deuda actual vs proyectada
-- [ ] Cada mes muestra el delta claramente
-- [ ] Cerrar la simulación vuelve al estado anterior sin cambios guardados
+- [x] Se puede ingresar monto + cuotas + tarjeta sin guardar nada
+- [x] Se ve la tabla de impacto mes a mes con delta por mes
+- [x] Se ven las tarjetas disponibles con check de capacidad
+- [x] Cerrar la simulación vuelve al estado anterior sin cambios guardados
+- [x] Se puede registrar un pago parcial o total del mes
+- [ ] Pagos recurrentes sin fecha de fin
 
 ---
 
@@ -183,8 +171,8 @@ Sin conversión de tipos de cambio — los montos se guardan tal como se ingresa
 
 ## Plataforma
 * App nativa Flutter para Windows
-* Solo una ventana (evita regresiones de múltiples ventanas en Flutter 3.35+)
-* Mantener Flutter 3.34.x
+* Solo una ventana
+* Flutter 3.41.6
 
 ## Capacidades
 * Ver todas las tarjetas y compras (modo lectura principal)

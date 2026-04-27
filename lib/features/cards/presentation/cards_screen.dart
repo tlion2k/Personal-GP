@@ -12,7 +12,6 @@ class CardsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cardsAsync = ref.watch(cardsStreamProvider);
-    final defaultCardId = ref.watch(defaultCardIdProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Tarjetas')),
@@ -40,14 +39,12 @@ class CardsScreen extends ConsumerWidget {
             );
           }
 
-          final effectiveDefaultId =
-              defaultCardId ?? cards.first.id;
           final currentMonthKey = YearMonth.now().toKey();
 
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
             children: cards.map((card) {
-              final isDefault = card.id == effectiveDefaultId;
+              final isDefault = card.isDefault;
               final repo = ref.read(purchasesRepositoryProvider);
 
               return Padding(

@@ -43,6 +43,8 @@ class CardBanner extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(card.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                   color: Colors.white,
                   fontSize: 20,
@@ -63,29 +65,31 @@ class CardBanner extends StatelessWidget {
           if (hasLimit) ...[
             const SizedBox(height: 10),
             Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: usagePct,
-                      minHeight: 5,
-                      backgroundColor: Colors.white.withAlpha(60),
-                      valueColor:
-                          AlwaysStoppedAnimation(_usageColor(usagePct)),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
                 Text(
-                  '${(usagePct * 100).toStringAsFixed(0)}% de ${limit.formatAs(card.currency)}',
-                  style: const TextStyle(
+                  'Usado ${currentMonthTotal.formatAs(card.currency)}',
+                  style: const TextStyle(fontSize: 11, color: Colors.white70),
+                ),
+                Text(
+                  'Disponible ${(limit - currentMonthTotal).clamp(0.0, limit).formatAs(card.currency)}',
+                  style: TextStyle(
                     fontSize: 11,
                     color: Colors.white,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 4),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: usagePct,
+                minHeight: 5,
+                backgroundColor: Colors.white.withAlpha(60),
+                valueColor: AlwaysStoppedAnimation(_usageColor(usagePct)),
+              ),
             ),
           ],
         ],

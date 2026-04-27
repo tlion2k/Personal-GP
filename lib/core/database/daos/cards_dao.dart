@@ -10,8 +10,19 @@ class CardsDao extends DatabaseAccessor<AppDatabase> with _$CardsDaoMixin {
 
   Stream<List<CardData>> watchAllCards() =>
       (select(cardsTable)
-            ..orderBy([(t) => OrderingTerm(expression: t.createdAt)]))
+            ..orderBy([
+              (t) => OrderingTerm(
+                  expression: t.isDefault, mode: OrderingMode.desc),
+              (t) => OrderingTerm(expression: t.createdAt),
+            ]))
           .watch();
+
+  Future<void> setDefaultCard(int id) async {
+    await update(cardsTable)
+        .write(const CardsTableCompanion(isDefault: Value(false)));
+    await (update(cardsTable)..where((t) => t.id.equals(id)))
+        .write(const CardsTableCompanion(isDefault: Value(true)));
+  }
 
   Future<List<CardData>> getAllCards() => select(cardsTable).get();
 

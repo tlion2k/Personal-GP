@@ -73,6 +73,7 @@ class _AddCardScreenState extends ConsumerState<AddCardScreen> {
               label: 'Nombre de la tarjeta',
               hint: 'Visa BCI',
               controller: _nameCtrl,
+              maxLength: 22,
               validator: (v) =>
                   (v == null || v.trim().isEmpty) ? 'Ingresa un nombre' : null,
             ),

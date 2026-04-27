@@ -63,6 +63,8 @@ class _AddPurchaseScreenState extends ConsumerState<AddPurchaseScreen> {
       );
       if (mounted) {
         ref.invalidate(monthlyTotalsProvider);
+        ref.invalidate(monthlyTotalsForCardProvider);
+        ref.invalidate(monthBreakdownProvider);
         Navigator.pop(context);
       }
     } finally {

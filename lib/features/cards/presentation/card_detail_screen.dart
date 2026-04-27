@@ -19,11 +19,7 @@ class CardDetailScreen extends ConsumerWidget {
     final color = Color(int.parse(card.colorHex.replaceFirst('#', '0xFF')));
     final purchasesAsync = ref.watch(purchasesStreamProvider(card.id));
     final totalsAsync = ref.watch(monthlyTotalsForCardProvider(card.id));
-    final defaultCardId = ref.watch(defaultCardIdProvider);
-    final isDefault = card.id == (defaultCardId ?? -1) ||
-        (defaultCardId == null &&
-            (ref.watch(cardsStreamProvider).valueOrNull?.firstOrNull?.id ==
-                card.id));
+    final isDefault = ref.watch(defaultCardProvider)?.id == card.id;
 
     return Scaffold(
       appBar: AppBar(
@@ -38,8 +34,8 @@ class CardDetailScreen extends ConsumerWidget {
             onPressed: isDefault
                 ? null
                 : () => ref
-                    .read(defaultCardIdProvider.notifier)
-                    .setDefault(card.id),
+                    .read(cardsRepositoryProvider)
+                    ?.setDefaultCard(card.id),
           ),
           IconButton(
             icon: const Icon(Icons.edit_outlined),
@@ -69,8 +65,9 @@ class CardDetailScreen extends ConsumerWidget {
             builder: (_) => AddPurchaseScreen(preselectedCard: card),
           ),
         ).then((_) {
-          ref.invalidate(monthlyTotalsForCardProvider(card.id));
           ref.invalidate(monthlyTotalsProvider);
+          ref.invalidate(monthlyTotalsForCardProvider);
+          ref.invalidate(monthBreakdownProvider);
         }),
         icon: const Icon(Icons.add),
         label: const Text('Nueva compra'),
@@ -216,8 +213,9 @@ class _PurchaseTile extends StatelessWidget {
     if (ok == true && context.mounted) {
       final repo = ref.read(purchasesRepositoryProvider);
       await repo?.deletePurchase(purchase.id);
-      ref.invalidate(monthlyTotalsForCardProvider(purchase.cardId));
       ref.invalidate(monthlyTotalsProvider);
+      ref.invalidate(monthlyTotalsForCardProvider);
+      ref.invalidate(monthBreakdownProvider);
     }
   }
 }

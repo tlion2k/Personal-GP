@@ -63,21 +63,25 @@ class PurchasesRepository {
     return result;
   }
 
-  Future<List<({String description, double amount})>> getMonthBreakdown({
+  Future<List<({String description, double amount, int installmentNumber, int installmentCount})>> getMonthBreakdown({
     required int cardId,
     required String yearMonth,
   }) async {
     final purchases = await _db.purchasesDao.getPurchasesByCard(cardId);
-    final result = <({String description, double amount})>[];
+    final result = <({String description, double amount, int installmentNumber, int installmentCount})>[];
     for (final p in purchases) {
-      final endKey = YearMonth.parse(p.startYearMonth)
-          .addMonths(p.installmentCount - 1)
-          .toKey();
+      final start = YearMonth.parse(p.startYearMonth);
+      final selected = YearMonth.parse(yearMonth);
+      final endKey = start.addMonths(p.installmentCount - 1).toKey();
       if (yearMonth.compareTo(p.startYearMonth) >= 0 &&
           yearMonth.compareTo(endKey) <= 0) {
+        final number =
+            (selected.year - start.year) * 12 + (selected.month - start.month) + 1;
         result.add((
           description: p.description,
           amount: p.totalAmount / p.installmentCount,
+          installmentNumber: number,
+          installmentCount: p.installmentCount,
         ));
       }
     }

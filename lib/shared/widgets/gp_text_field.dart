@@ -44,7 +44,7 @@ class GpTextField extends StatelessWidget {
         labelText: label,
         hintText: hint,
         suffix: suffix,
-        counterText: '',
+        counterText: maxLength != null ? null : '',
       ),
     );
   }

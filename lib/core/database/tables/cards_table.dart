@@ -11,7 +11,8 @@ class CardsTable extends Table {
   IntColumn get closingDay => integer()();
   IntColumn get paymentDay => integer()();
   TextColumn get colorHex => text()();
-  // Límite/cupo de la tarjeta — opcional, null = sin límite registrado
   RealColumn get limitAmount => real().nullable()();
+  BoolColumn get isDefault =>
+      boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }

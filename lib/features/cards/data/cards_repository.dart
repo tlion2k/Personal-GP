@@ -11,6 +11,8 @@ class CardsRepository {
 
   Future<CardData?> getCardById(int id) => _db.cardsDao.getCardById(id);
 
+  Future<void> setDefaultCard(int id) => _db.cardsDao.setDefaultCard(id);
+
   Future<int> addCard({
     required String name,
     required String currency,
@@ -18,17 +20,20 @@ class CardsRepository {
     required int paymentDay,
     required String colorHex,
     double? limitAmount,
-  }) =>
-      _db.cardsDao.insertCard(
-        CardsTableCompanion.insert(
-          name: name,
-          currency: currency,
-          closingDay: closingDay,
-          paymentDay: paymentDay,
-          colorHex: colorHex,
-          limitAmount: Value(limitAmount),
-        ),
-      );
+  }) async {
+    final existing = await _db.cardsDao.getAllCards();
+    return _db.cardsDao.insertCard(
+      CardsTableCompanion.insert(
+        name: name,
+        currency: currency,
+        closingDay: closingDay,
+        paymentDay: paymentDay,
+        colorHex: colorHex,
+        limitAmount: Value(limitAmount),
+        isDefault: Value(existing.isEmpty),
+      ),
+    );
+  }
 
   Future<bool> updateCard(CardData card) => _db.cardsDao.updateCard(
         CardsTableCompanion(
@@ -39,17 +44,28 @@ class CardsRepository {
           paymentDay: Value(card.paymentDay),
           colorHex: Value(card.colorHex),
           limitAmount: Value(card.limitAmount),
+          isDefault: Value(card.isDefault),
         ),
       );
 
   Future<void> deleteCard(int id) async {
     await _db.transaction(() async {
+      final card = await _db.cardsDao.getCardById(id);
+      final wasDefault = card?.isDefault ?? false;
+
       final purchases = await _db.purchasesDao.getPurchasesByCard(id);
       for (final p in purchases) {
         await _db.installmentsDao.deleteInstallmentsByPurchase(p.id);
         await _db.purchasesDao.deletePurchase(p.id);
       }
       await _db.cardsDao.deleteCard(id);
+
+      if (wasDefault) {
+        final remaining = await _db.cardsDao.getAllCards();
+        if (remaining.isNotEmpty) {
+          await _db.cardsDao.setDefaultCard(remaining.first.id);
+        }
+      }
     });
   }
 }

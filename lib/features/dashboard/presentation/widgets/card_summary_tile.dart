@@ -55,6 +55,8 @@ class CardSummaryTile extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(card.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.titleMedium),
                         Text(card.currency,
                             style: Theme.of(context).textTheme.bodyMedium),

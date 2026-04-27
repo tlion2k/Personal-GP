@@ -63,8 +63,6 @@ class _MonthCardsWidgetState extends ConsumerState<MonthCardsWidget> {
               final amount = widget.data[key] ?? 0;
               return _MonthCard(
                 yearMonth: YearMonth.parse(key),
-                amount: amount,
-                currency: widget.currency,
                 barPct: maxVal > 0 ? (amount / maxVal).clamp(0.0, 1.0) : 0.0,
                 isSelected: key == _selectedKey,
                 isCurrentMonth: key == currentKey,
@@ -92,8 +90,6 @@ class _MonthCardsWidgetState extends ConsumerState<MonthCardsWidget> {
 class _MonthCard extends StatelessWidget {
   const _MonthCard({
     required this.yearMonth,
-    required this.amount,
-    required this.currency,
     required this.barPct,
     required this.isSelected,
     required this.isCurrentMonth,
@@ -101,8 +97,6 @@ class _MonthCard extends StatelessWidget {
   });
 
   final YearMonth yearMonth;
-  final double amount;
-  final String currency;
   final double barPct;
   final bool isSelected;
   final bool isCurrentMonth;
@@ -110,13 +104,12 @@ class _MonthCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final surfaceColor = Theme.of(context).colorScheme.surface;
-    final onSurface = Theme.of(context).colorScheme.onSurface;
-
-    final bgColor = isSelected ? AppColors.accent : surfaceColor;
-    final labelColor =
-        isSelected ? Colors.white : AppColors.textSecondaryLight;
-    final amountColor = isSelected ? Colors.white : onSurface;
+    final currentYear = YearMonth.now().year;
+    final bgColor = isSelected
+        ? AppColors.accent
+        : Theme.of(context).colorScheme.surface;
+    final monthColor = isSelected ? Colors.white : Theme.of(context).colorScheme.onSurface;
+    final yearColor = isSelected ? Colors.white70 : AppColors.textSecondaryLight;
     final barBg = isSelected
         ? Colors.white.withAlpha(60)
         : AppColors.accent.withAlpha(40);
@@ -126,7 +119,7 @@ class _MonthCard extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        width: 82,
+        width: 64,
         decoration: BoxDecoration(
           color: bgColor,
           borderRadius: BorderRadius.circular(12),
@@ -134,38 +127,35 @@ class _MonthCard extends StatelessWidget {
               ? Border.all(color: AppColors.accent, width: 1.5)
               : Border.all(
                   color: Theme.of(context).colorScheme.outline,
-                  width: 0.5,
-                ),
+                  width: 0.5),
         ),
-        padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+        padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              yearMonth.toDisplay(),
-              style: TextStyle(
-                fontSize: 10,
-                color: labelColor,
-                fontWeight: FontWeight.w500,
-              ),
+            Column(
+              children: [
+                Text(
+                  yearMonth.toAbbr(),
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: monthColor,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+                if (yearMonth.year != currentYear)
+                  Text(
+                    yearMonth.shortYear,
+                    style: TextStyle(fontSize: 10, color: yearColor),
+                  ),
+              ],
             ),
-            const SizedBox(height: 4),
-            Text(
-              amount.formatAs(currency),
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: amountColor,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const Spacer(),
             ClipRRect(
-              borderRadius: BorderRadius.circular(2),
+              borderRadius: BorderRadius.circular(3),
               child: LinearProgressIndicator(
                 value: barPct,
-                minHeight: 3,
+                minHeight: 5,
                 backgroundColor: barBg,
                 valueColor: AlwaysStoppedAnimation(barFill),
               ),
@@ -239,8 +229,9 @@ class _BreakdownPanel extends ConsumerWidget {
             return Column(
               children: items.map((item) {
                 return Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.only(bottom: 10),
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Container(
                         width: 6,
@@ -252,9 +243,21 @@ class _BreakdownPanel extends ConsumerWidget {
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Text(
-                          item.description,
-                          style: Theme.of(context).textTheme.bodyMedium,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.description,
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                            Text(
+                              'Cuota ${item.installmentNumber} de ${item.installmentCount}',
+                              style: const TextStyle(
+                                color: AppColors.textSecondaryLight,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       Text(
